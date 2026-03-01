@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Interactive Periodic Table</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #121212;
+  color: white;
+  display: flex;
+  flex-direction: row;
+  min-height: 100vh;
+}
+
+.left {
+  width: 75%;
+  padding: 20px;
+}
+
+h1 {
+  text-align: center;
+  margin-bottom: 10px;
+}
+
+#searchBar {
+  width: 100%;
+  padding: 10px;
+  margin-bottom: 15px;
+  border-radius: 8px;
+  border: none;
+  font-size: 16px;
+}
+
+#table {
+  display: grid;
+  grid-template-columns: repeat(18, 1fr);
+  gap: 5px;
+}
+
+.element {
+  background: #1f1f1f;
+  border-radius: 6px;
+  padding: 5px;
+  text-align: center;
+  cursor: pointer;
+  transition: 0.2s ease;
+  min-height: 60px;
+  overflow: hidden;
+}
+
+.element:hover {
+  box-shadow: 0 0 10px cyan;
+  transform: scale(1.05);
+}
+
+.number { font-size: 10px; }
+.symbol { font-size: 18px; font-weight: bold; }
+.name {
+  font-size: 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.info-panel {
+  width: 25%;
+  padding: 20px;
+  background: #1e1e1e;
+  border-left: 2px solid #333;
+  height: 100vh;
+  overflow-y: auto;
+}
+
+.info-panel h2 { margin-top: 0; }
+.info-panel p { font-size: 14px; margin: 5px 0; }
+
+.footer {
+  text-align: center;
+  padding: 10px;
+  font-size: 14px;
+  background: #1a1a1a;
+  color: #aaa;
+  grid-column: span 18;
+}
+
+@media (max-width: 768px) {
+  body { flex-direction: column; }
+  .left { width: 100%; }
+  .info-panel { width: 100%; height: auto; border-left: none; border-top: 2px solid #333; }
+  #table { grid-template-columns: repeat(9, 1fr); }
+}
+</style>
+</head>
+<body>
+
+<div class="left">
+  <h1>Interactive Periodic Table</h1>
+  <input type="text" id="searchBar" placeholder="Search by name, symbol, number...">
+  <div id="table"></div>
+  <div class="footer">Created by n1ghty (Fathir) | Data sourced from GitHub</div>
+</div>
+
+<div class="info-panel">
+  <h2 id="infoName">Select an element</h2>
+  <p><strong>Symbol:</strong> <span id="infoSymbol"></span></p>
+  <p><strong>Atomic Number:</strong> <span id="infoNumber"></span></p>
+  <p><strong>Category:</strong> <span id="infoCategory"></span></p>
+  <p><strong>Atomic Mass:</strong> <span id="infoMass"></span></p>
+  <p><strong>Boiling Point:</strong> <span id="infoBoil"></span></p>
+  <p><strong>Discovered By:</strong> <span id="infoDiscoverer"></span></p>
+  <p><strong>Melt Point:</strong> <span id="infoMelt"></span></p>
+  <p><strong>Phase:</strong> <span id="infoPhase"></span></p>
+  <p><strong>Fun Fact / Summary:</strong> <span id="infoSummary"></span></p>
+</div>
+
+<script>
+let elementsData = [];
+
+fetch("elements.json")
+  .then(res => res.json())
+  .then(data => {
+    elementsData = data.elements.slice(0,118); // stop at 118
+    renderTable(elementsData);
+  })
+  .catch(err => console.error("Fetch error:", err));
+
+function renderTable(data) {
+  const table = document.getElementById("table");
+  table.innerHTML = "";
+
+  data.forEach(el => {
+    const box = document.createElement("div");
+    box.classList.add("element");
+
+    box.innerHTML = `
+      <div class="number">${el.number}</div>
+      <div class="symbol">${el.symbol}</div>
+      <div class="name">${el.name}</div>
+    `;
+
+    box.addEventListener("click", () => {
+      document.getElementById("infoName").textContent = el.name;
+      document.getElementById("infoSymbol").textContent = el.symbol;
+      document.getElementById("infoNumber").textContent = el.number;
+      document.getElementById("infoCategory").textContent = el.category || "Unknown";
+      document.getElementById("infoMass").textContent = el.atomic_mass || "Unknown";
+      document.getElementById("infoBoil").textContent = el.boil || "Unknown";
+      document.getElementById("infoDiscoverer").textContent = el.discovered_by || "Unknown";
+      document.getElementById("infoMelt").textContent = el.melt || "Unknown";
+      document.getElementById("infoPhase").textContent = el.phase || "Unknown";
+      document.getElementById("infoSummary").textContent = el.summary || "None";
+    });
+
+    table.appendChild(box);
+  });
+}
+
+// Live search across all JSON fields
+document.getElementById("searchBar").addEventListener("input", function() {
+  const query = this.value.toLowerCase();
+
+  const filtered = elementsData.filter(el =>
+    Object.values(el).some(v => v && v.toString().toLowerCase().includes(query))
+  );
+
+  renderTable(filtered);
+});
+</script>
+
+</body>
+</html>
